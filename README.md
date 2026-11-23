@@ -1,81 +1,83 @@
-# Trio-Plus-Data
-current version: release 0.80 as of 2018-01-09<br>
-<i> current development under 'Trio+Tool' branch</i><br>
-<i> updating the Trio+ hardware with 'TrioUpdaterInstaller_v2.0.2.exe' from Digitech website might be necessary</i><br>
-<i> this is a Python 3.x script - it will NOT run under Python 2.x </i>
+# TrioTool
 
-CONTENTS:<br>
-00 <b>Status-miniblog<br></b>
-01 TLDR<br>
-02 Project Status<br>
-03 Working<br>
-04 Not working<br>
-05 Getting started<br>
-06 Going further<br>
+Get your songs out of the **DigiTech TRIO+** band creator and looper, and
+into your DAW.
 
-<br><b>00 miniblog:</b><br>
-<b>2018-01-09</b><br>
-Released version 0.80. This release features a graphical user interface (GUI) based on Tk (comes included with python). The release includes all source files as well as a windows binary (.exe). If you're on linux, you can compile a binary from source. I have added a readme on some issues with that. If I find the time and motivation, I will polish the linux version and release an updated source along with a binary. Since you will need windows anyway to generate the .tlsd files with the Trio Manager from Digitech, I thought a windows release will do for the moment.<br>I will be happy to fix bugs - if you find any - but consider the tool more or less feature complete. I don't think it will be possible to extract midi data from the .tlsd files. I suppose these are generated 'on the fly' within the pedal. Nonetheless, there are some suspicious areas in the binary files that look somewhat like drum pattern. We'll see... As always: If you are interested, your help on reverse engineering the binary files would be more than welcome!<br>
-Cheers!<br><br>
+TrioTool reads the `TRIOPLUS.DAT` on the pedal's microSD card (or songs
+exported with the TRIO Manager), shows every part with its recordings and
+the chords the pedal learned, and exports audio, MIDI and complete song
+packages. It runs as a small app in your browser, on Windows, macOS, Linux
+and a Raspberry Pi.
 
-2017-12-20<<br>
-Ho ho ho - christmas time is here and so I have uploaded the new release v0.75 of The Trio+ Tool. Now you can upload wave-audio to parts and show info on your .tlsd files. Info has been enhanced with part-duration in seconds. 'pyaudio' is required to enable upload-mix-preview. Will run without it but is much more convenient with pyaudio installed on your system. Automatic install of pyaudio has been tested under win and linux. Next up I will try to compile native binaries for win and linux ('.exe' files) with the help of 'pyinstaller'. Anybody out there willing to help with compiling for mac?!<br>Merry christmas and happy new year folks!<br>
-Cheers!<br><br>
+![TrioTool showing a song with five parts, waveforms and detected chords](docs/screenshot.png)
 
-2017-11-27<br>
-Been working on 'upload audio' feature. Was looking into ways to make a preview of the results since you might want to adjust the level of the uploaded audio to match the recorded guitar level within the song. There is the 'pyaudio' module which looks suitable. This implies that the user would have to install this module on their platform. At the moment I am able to test a guided install of pyaudio on Linux and Windows. From a bit of google search it looks as MacOs might be a bit troublesome. I cannot run tests on MacOs. However I will implement the 'upload' feature in a way that even without pyaudio the user will be able to use the feature - but then without previewing the results. So this might then be a bit trial and error to match the audio levels. As for now, the audio from the song will be read to memory and the mixing/preview is coded. I will now have to write the code to patch the mixed audio back in the .tlsd file and do a bit of testing. Also the implementation of the guided pyaudio installation is heavy time consuming but it will be an important part of the overall function so I feel this need to be done. As an experienced python user you might think it was easy as 'pip -install pyaudio' but this holds true only for windows. I was also experimenting with 'pyinstaller' to release a native Linux/Windows executable. Looks promising. This would of course be a more hassle-free approach since it would bundle the dependency on pyaudio. However you cannot cross-compile with pyinstaller thus no luck for a MacOs executable. Maybe a memeber of the community could provide a MacOs compiled version once the new release is out. As for now be patient and<br>
-Cheers!<br><br>
+## Download
 
-2017-11-08<br>
-There still seems to be interest in the project. Just received an email asking if there was progress on the 'upload audio' feature. Have had no time for coding the past months but will take this as an incentive to re-start working on this. So hang on please ;-)<br>
-Cheers!<br><br>
+**Windows:** [TrioTool.exe from the latest release](https://github.com/wolfgang071wo/Trio-Plus-Data/releases/latest)
+(no installation; double-click, the app opens in your browser; Windows may
+warn because the file is not signed: "More info" → "Run anyway").
 
-2017-08-03<br>
-Version 0.74 has been released today. I was requested to add a feature (song creation of parts from different songs). Done. Also made the UI a little nicer. Enabled copy/move of 'trained only' parts.<br>... Ahhh and added some 'Yoda says...' messages if user input is incorrect ;-)<br>
-Cheers!<br><br>
-2017-05-24<br>
-Working on the 'upload audio' to a song functionality. Have not worked out how to determine which part of the interleaved audio that has been recorded is the one actually being in use currently. As a last resort, one could ask the user to decide but I am still hoping to figure that out. Maybe I will be pushing some code in the next weeks. Had to attend to other issues the last weeks.<br>
-Cheers!<br><br>
-2017-04-04<br>
-New release (0.73, recommended). Copy, erase, move parts implemented.<br>
-Cheers!<br>
+**Everything else:** Python 3.9 or newer, no further packages:
 
-<br><b>01 TLDR:</b><br>
-* Ultimate goal is to extract audio and midi data from the Digitech Trio Plus pedal's SD card for further use in your preferred DAW.
+```sh
+pip install .
+trio gui                  # the app
+trio --help               # the command line
+```
 
-see: http://digitech.com/en/products/trio-plus
+## What it does
 
-* Written in PYTHON3 (no dependencies)
-* Tested on Windows, Linux
+* **Read the card directly.** All 12 songs from `TRIOPLUS.DAT`, no TRIO
+  Manager needed. The card is only read, never written.
+* **See what the pedal saved.** When a card is opened again, TrioTool lists
+  the parts the pedal stored since last time, or warns that it stored
+  nothing (useful with a worn card slot).
+* **Audio.** Every part as WAV: the main track, the overdub track, and the
+  last overdub layer on its own (calculated from the two tracks).
+* **Chords.** The chords, bars, time signature, tempo and key the pedal
+  learned, decoded from the song file. Click a chord to correct it.
+* **MIDI.** Chords, bass and stand-in drums for the part's genre, in the
+  exact tempo of the loop. Preview it in the app, alone or together with
+  the recording.
+* **DAW package.** One folder per song: `Gitarre.wav` with all parts back
+  to back and `Song.mid` with a tempo change per part, ready for Ardour,
+  Reaper, Ableton, Bitwig and others.
+* **Build songs.** Combine parts from different songs into a new song, or
+  put a WAV file into a learned part, and load the result with the TRIO
+  Manager.
 
+The drums in the MIDI files are simple grooves written for TrioTool, not
+the pedal's own drums, which are generated inside the pedal and are not
+stored on the card.
 
-<br><b>02 Project Status:</b><br>
-good to work with; always get latest release!
+## Status
 
-<br><b>03 Working:</b><br>
-extract audio; copy, move and erase parts; build new .tlsd file from parts of other .tlsd files (i.e. song creation of parts from different songs).<br>
+Reading cards and songs, audio export, chord decoding and MIDI are tested
+against the sample files in this repository and against a real card.
+Writing songs (`build`, `import-wav`) produces valid files, but loading them
+on the pedal has not been confirmed yet: keep a copy of your card.
 
-<br><b>04 Not working:</b><br>
-upload audio to part;<br>
-Any MIDI data support is missing at the moment
+How the song file and the card are organised is documented in
+[docs/reference.md](docs/reference.md) and [docs/block_a.md](docs/block_a.md).
 
-<br><b>05 Getting started:</b><br>
-download and install the latest Python version (3.x) for your computer from
-https://www.python.org/downloads/
+## Kurz auf Deutsch
 
-Record some stuff with the Trio Plus
+TrioTool holt Songs vom DigiTech TRIO+: direkt von der SD-Karte, mit
+Wellenformen, erkannten Akkorden, WAV- und MIDI-Export und einem Paket für
+die DAW. Für Windows einfach `TrioTool.exe` aus den Releases laden und
+starten. Die Oberfläche ist deutsch.
 
-Export the songs (the single files) onto your computer using the Digitech Trio Manager
-http://digitech.com/en/softwares/
+## Credits and licence
 
-Download the latest RELEASE version of the script. Unpack the .zip file. Place the exported songs (*.tlsd) from the SD card into the unpacked folder and start 'The_Trio+_Tool.py'. Follow the instructions.
+TrioTool started as a fork of
+[Trio-Plus-Data](https://github.com/giveabit/Trio-Plus-Data) by giveabit,
+whose reverse-engineering notes, sample files and original tool (still in
+`The_Trio_Tool/` and `Trio_GUI/`) made this possible. Some layout details
+were cross-checked with [trio-updater](https://github.com/freimann/trio-updater)
+by freimann. Fonts: Barlow, SIL Open Font License
+(`trioplus/gui/static/fonts/OFL.txt`).
 
--> LINUX users remember: you might need to change the endlines of the script (as it was edited on windows) <-
+DigiTech, TRIO+ and TRIO Manager are trademarks of their owners. This
+project is not affiliated with or endorsed by them.
 
-The subfolder 'Trio_wav_export' will be created and the audio contents of the songs will be written herein
-
-<br><b>06 Going further</b><br>
-NEED YOUR HELP to further reverse-engineering the data.<br>
-Look at my 'findings.txt' for what I found out so far
-
-Let's have fun!
+Licensed under the GNU General Public License v3.0, see [LICENSE](LICENSE).
