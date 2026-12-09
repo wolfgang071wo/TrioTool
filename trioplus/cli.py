@@ -10,6 +10,7 @@
     trio daw SONG [-o DIR] [--repeat N] [--no-drums]
     trio musicxml SONG [-o OUT]           (lead sheet for JJazzLab)
     trio rename SONG NAME -o OUT
+    trio backup FILE -o DIR              (exact copy with a SHA-256 check)
     trio gui [PATH...]                  (web interface, see trioplus/gui)
 
 Nothing is ever written to an input file, and existing outputs are only
@@ -233,6 +234,45 @@ def cmd_card(args) -> int:
     return 0
 
 
+def cmd_backup(args) -> int:
+    """Copy a card file byte for byte and check the copy against the source.
+
+    Meant as the step *before* anything writes to a card: the copy and the
+    checksum are what you can fall back on. The source is only read.
+    """
+    import datetime
+    import hashlib
+    import shutil
+
+    src = Path(args.file)
+    if not src.is_file():
+        raise CliError(f"{src} not found")
+    outdir = Path(args.output)
+    outdir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    out = outdir / f"{src.stem}-{stamp}{src.suffix}"
+    _check_output(out, [src], args.force)
+
+    def digest(path: Path) -> str:
+        h = hashlib.sha256()
+        with path.open("rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                h.update(block)
+        return h.hexdigest()
+
+    before = digest(src)
+    shutil.copy2(src, out)
+    after = digest(out)
+    if before != after:
+        raise CliError(f"the copy does not match the source ({before} != {after})")
+    report = {"source": str(src), "backup": str(out), "bytes": out.stat().st_size,
+              "sha256": after, "verified": True}
+    _emit(report, args.json,
+          f"  {out}\n  {report['bytes']} bytes · SHA-256 {after}\n"
+          f"  checked against the source")
+    return 0
+
+
 def cmd_import_wav(args) -> int:
     from .wavein import import_wav, read_wav_mono16
 
@@ -382,6 +422,18 @@ def build_parser() -> argparse.ArgumentParser:
                    help="only extract song N (1..12), may be repeated")
     p.add_argument("--force", action="store_true")
     p.set_defaults(func=cmd_card)
+
+    p = common(sub.add_parser(
+        "backup",
+        help="copy a card file byte for byte, with a SHA-256 check",
+        description="Write an exact copy of TRIOPLUS.DAT (or any other file) and check it "
+                    "against the source. Useful before anything writes to a card. "
+                    "The source is only read.",
+    ))
+    p.add_argument("file", type=Path)
+    p.add_argument("-o", "--output", required=True, type=Path, help="folder for the copy")
+    p.add_argument("--force", action="store_true", help="replace a copy of the same name")
+    p.set_defaults(func=cmd_backup)
 
     p = common(sub.add_parser(
         "import-wav",
